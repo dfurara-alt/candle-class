@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>관리자 · 향초·디퓨저 원데이 클래스</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css">
+  <style>
+    [hidden] { display: none !important; }
+    body { font-size: 1rem; }
+    .admin { width: min(100% - 2rem, 44rem); margin: 0 auto; padding: 1.5rem 0 4rem; }
+    .admin-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+    .admin-top h1 { font-size: 1.4rem; margin: 0; }
+    .linkbtn { background: none; border: 0; font: inherit; text-decoration: underline; cursor: pointer; color: var(--plum); padding: 0.5rem; min-height: 44px; }
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; }
+    .tab { flex: 1; min-height: 48px; border: var(--line); border-radius: 999px; background: var(--paper); font: inherit; font-weight: 700; color: var(--plum); cursor: pointer; }
+    .tab[aria-selected="true"] { background: var(--plum); color: var(--paper); }
+    .count { background: var(--paper); border: var(--line); border-radius: 20px; padding: 1.1rem 1.4rem; margin-bottom: 1.25rem; display: flex; align-items: baseline; gap: 0.75rem; }
+    .count strong { font-family: var(--f-title); font-size: 2.6rem; line-height: 1; }
+    .item { background: #fff; border: var(--line); border-radius: 16px; padding: 1rem 1.1rem; margin-bottom: 0.9rem; }
+    .item-head { display: flex; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+    .item-name { font-weight: 700; font-size: 1.1rem; }
+    .item-date { color: var(--plum-soft); font-size: 0.9rem; }
+    .copy { display: inline-block; margin: 0.35rem 0; padding: 0.4rem 0.8rem; min-height: 44px; border: 2px dashed var(--plum-soft); border-radius: 10px; background: var(--paper); font: inherit; color: var(--plum); cursor: pointer; text-align: left; user-select: all; }
+    .item-msg { white-space: pre-wrap; margin: 0.5rem 0 0.9rem; }
+    .states { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+    .state { min-height: 48px; border: 2px solid var(--plum); border-radius: 12px; background: var(--paper); font: inherit; color: var(--plum); cursor: pointer; }
+    .state[aria-pressed="true"] { background: var(--flame); font-weight: 700; }
+    .state-new[aria-pressed="true"] { background: #fbe0da; }
+    .state-done[aria-pressed="true"] { background: #e3ecdf; }
+    .empty { color: var(--plum-soft); text-align: center; padding: 2rem 0; }
+    .login { max-width: 24rem; margin: 3rem auto 0; }
+  </style>
+</head>
+<body>
+  <div class="admin">
+    <form class="form-card login" id="login" novalidate>
+      <h1 style="font-size:1.4rem">관리자 페이지</h1>
+      <div class="field">
+        <label for="pw">관리자 비밀번호</label>
+        <input id="pw" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-main" type="submit" style="width:100%">들어가기</button>
+      <p class="msg msg-err" id="login-msg" role="alert" hidden></p>
+    </form>
+
+    <div id="panel" hidden>
+      <div class="admin-top">
+        <h1>관리자 페이지</h1>
+        <button class="linkbtn" id="logout" type="button">나가기</button>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-inq" aria-selected="true" type="button">문의함</button>
+        <button class="tab" role="tab" id="tab-mem" aria-selected="false" type="button">회원</button>
+      </div>
+
+      <section id="view-inq">
+        <div class="count"><strong id="new-count">0</strong><span>건의 새 문의</span></div>
+        <div id="list"></div>
+      </section>
+
+      <section id="view-mem" hidden>
+        <div class="count"><strong id="mem-count">0</strong><span>명의 회원</span></div>
+        <div id="mem-list"></div>
+        <p class="empty">회원 삭제나 비밀번호 변경은 Supabase 화면에서 해 주세요.</p>
+      </section>
+
+      <p class="msg msg-err" id="panel-msg" role="alert" hidden></p>
+    </div>
+  </div>
+
+  <script>
+    const KEY = 'adminPw';
+    const STATUSES = [['새 문의', 'state-new'], ['연락함', ''], ['완료', 'state-done']];
+    const $ = (id) => document.getElementById(id);
+    const fmt = (s) => s ? new Date(s).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+
+    async function call(path, opts = {}) {
+      const r = await fetch(path, {
+        ...opts,
+        headers: { 'Content-Type': 'application/json', 'x-admin-password': sessionStorage.getItem(KEY) || '', ...(opts.headers || {}) },
+      });
+      const data = await r.json().catch(() => ({}));
+      if (r.status === 401) { sessionStorage.removeItem(KEY); showLogin('비밀번호가 맞지 않아요.'); throw new Error('401'); }
+      if (!r.ok) throw new Error(data.error || '불러오지 못했어요.');
+      return data;
+    }
+
+    function showLogin(text) {
+      $('panel').hidden = true;
+      $('login').hidden = false;
+      $('pw').value = '';
+      $('login-msg').hidden = !text;
+      $('login-msg').textContent = text || '';
+      $('pw').focus();
+    }
+
+    function panelError(text) {
+      $('panel-msg').textContent = text;
+      $('panel-msg').hidden = false;
+    }
+
+    function el(tag, cls, text) {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    }
+
+    async function loadInquiries() {
+      const { rows } = await call('/api/admin');
+      $('panel').hidden = false;
+      $('login').hidden = true;
+      $('panel-msg').hidden = true;
+      $('new-count').textContent = rows.filter((r) => r.status === '새 문의').length;
+      const list = $('list');
+      list.replaceChildren();
+      if (!rows.length) { list.append(el('p', 'empty', '아직 들어온 문의가 없어요.')); return; }
+      rows.forEach((row) => {
+        const card = el('article', 'item');
+        const head = el('div', 'item-head');
+        head.append(el('span', 'item-name', row.name), el('span', 'item-date', fmt(row.created_at)));
+        const copy = el('button', 'copy', row.contact);
+        copy.type = 'button';
+        copy.title = '눌러서 연락처 복사';
+        copy.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(row.contact); copy.textContent = row.contact + '  (복사됨)'; setTimeout(() => (copy.textContent = row.contact), 1500); }
+          catch { const s = getSelection(); const rg = document.createRange(); rg.selectNodeContents(copy); s.removeAllRanges(); s.addRange(rg); }
+        });
+        const msg = el('p', 'item-msg', row.message || '(내용 없음)');
+        const states = el('div', 'states');
+        STATUSES.forEach(([label, cls]) => {
+          const b = el('button', 'state ' + cls, label);
+          b.type = 'button';
+          b.setAttribute('aria-pressed', String(row.status === label));
+          b.addEventListener('click', async () => {
+            if (row.status === label) return;
+            try { await call('/api/admin', { method: 'PATCH', body: JSON.stringify({ id: row.id, status: label }) }); await loadInquiries(); }
+            catch (e) { if (e.message !== '401') panelError(e.message); }
+          });
+          states.append(b);
+        });
+        card.append(head, copy, msg, states);
+        list.append(card);
+      });
+    }
+
+    async function loadMembers() {
+      const { users } = await call('/api/admin?view=members');
+      $('mem-count').textContent = users.length;
+      const list = $('mem-list');
+      list.replaceChildren();
+      if (!users.length) { list.append(el('p', 'empty', '아직 가입한 회원이 없어요.')); return; }
+      users.forEach((u) => {
+        const card = el('article', 'item');
+        card.append(el('div', 'item-name', u.email), el('div', 'item-date', '가입 ' + fmt(u.created_at) + ' / 마지막 로그인 ' + fmt(u.last_sign_in_at)));
+        list.append(card);
+      });
+    }
+
+    function switchTab(which) {
+      const inq = which === 'inq';
+      $('tab-inq').setAttribute('aria-selected', String(inq));
+      $('tab-mem').setAttribute('aria-selected', String(!inq));
+      $('view-inq').hidden = !inq;
+      $('view-mem').hidden = inq;
+      $('panel-msg').hidden = true;
+      (inq ? loadInquiries() : loadMembers()).catch((e) => { if (e.message !== '401') panelError(e.message); });
+    }
+
+    $('login').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const pw = $('pw').value;
+      if (!pw) return showLogin('비밀번호를 입력해 주세요.');
+      sessionStorage.setItem(KEY, pw);
+      loadInquiries().catch((err) => { if (err.message !== '401') { showLogin(err.message); } });
+    });
+    $('logout').addEventListener('click', () => { sessionStorage.removeItem(KEY); showLogin(); });
+    $('tab-inq').addEventListener('click', () => switchTab('inq'));
+    $('tab-mem').addEventListener('click', () => switchTab('mem'));
+
+    if (sessionStorage.getItem(KEY)) loadInquiries().catch((e) => { if (e.message !== '401') showLogin(e.message); });
+    else showLogin();
+  </script>
+</body>
+</html>
