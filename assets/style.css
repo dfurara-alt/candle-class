@@ -602,3 +602,20 @@ a { color: inherit; }
   .scene { max-width: 12.5rem; }
   .hero { padding-top: 0.5rem; }
 }
+
+/* 첫 화면 핵심 사실: 가격·시간·위치 */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: -0.75rem 0 2rem;
+}
+.facts div {
+  background: var(--paper);
+  border: var(--line);
+  border-radius: 14px 14px 14px 0;
+  padding: 0.45rem 0.9rem;
+  line-height: 1.4;
+}
+.facts dt { font-size: var(--t-sm); color: var(--plum-soft); }
+.facts dd { margin: 0; font-weight: 700; }
