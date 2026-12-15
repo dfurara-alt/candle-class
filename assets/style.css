@@ -407,7 +407,7 @@ a { color: inherit; }
 /* 사진·후기 자리 */
 .slots {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.25rem;
 }
 .slot {
@@ -566,7 +566,7 @@ a { color: inherit; }
     --pop-up: 3px 3px 0 var(--plum);
   }
   .nav a.nav-hide { display: none; }
-  .slots { grid-template-columns: 1fr 1fr; }
+  .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .slot:nth-child(3) { display: none; }
   .form-card { box-shadow: 4px 4px 0 var(--plum); }
   .dock {
@@ -594,3 +594,11 @@ a { color: inherit; }
   min-height: 44px;
 }
 #members .empty-note { margin: 1rem 0 1.5rem; }
+
+.nav a { white-space: nowrap; }
+@media (max-width: 640px) {
+  .brand { font-size: var(--t-base); }
+  .nav { gap: 0.9rem; }
+  .scene { max-width: 12.5rem; }
+  .hero { padding-top: 0.5rem; }
+}
