@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>로그인 · 향초·디퓨저 원데이 클래스</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body class="page">
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>향초·디퓨저 원데이 클래스</a>
+    </div>
+  </header>
+  <main>
+    <div class="wrap">
+      <div class="page-title">
+        <h1>로그인</h1>
+      </div>
+      <form class="form-card" id="login-form" novalidate>
+        <div class="field">
+          <label for="l-email">이메일</label>
+          <input id="l-email" name="email" type="email" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="l-password">비밀번호</label>
+          <input id="l-password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-main" type="submit" style="width:100%">로그인</button>
+        <p class="msg" id="msg" role="status" hidden></p>
+        <p class="alt-links"><a href="/signup.html">회원가입</a><button type="button" id="forgot" class="btn-text">비밀번호를 잊었어요</button></p>
+      </form>
+    </div>
+  </main>
+  <footer class="foot">
+    <div class="wrap"><p><a href="/">처음 화면으로</a></p><p><a href="/privacy.html">개인정보 처리방침</a></p></div>
+  </footer>
+  <script src="/assets/auth.js"></script>
+</body>
+</html>

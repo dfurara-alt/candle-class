@@ -582,3 +582,15 @@ a { color: inherit; }
   }
   .dock .btn { width: 100%; }
 }
+
+.btn-text {
+  background: none;
+  border: 0;
+  font: inherit;
+  color: var(--plum);
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0.5rem;
+  min-height: 44px;
+}
+#members .empty-note { margin: 1rem 0 1.5rem; }
